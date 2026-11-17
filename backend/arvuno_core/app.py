@@ -356,11 +356,7 @@ def create_app(
         environment_name=app_settings.default_environment_name,
     )
     provider_log_store = SqlProviderLogStore(unit_of_work_factory)
-    candidate_ai_provider = (
-        ai_provider
-        if ai_provider is not None or app_settings.ai_provider == "openai_compatible"
-        else None
-    )
+    candidate_ai_provider = ai_provider
     if ai_provider is None:
         if app_settings.ai_provider == "openai_compatible":
             ai_provider = OpenAICompatibleProvider(
@@ -377,6 +373,7 @@ def create_app(
                 ),
                 provider_log_store,
             )
+            candidate_ai_provider = ai_provider
         else:
             ai_provider = MockAIProvider(
                 provider_log_store,

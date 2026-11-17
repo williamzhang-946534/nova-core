@@ -129,7 +129,9 @@ class MemoryRetrievalResult(BaseModel):
     memories: list[MemoryView]
     preferences: list[PreferenceView]
     source_references: list[MemoryEvidenceView] = Field(default_factory=list)
-    retrieval_strategy: Literal["bounded_lexical_hybrid"] = "bounded_lexical_hybrid"
+    retrieval_strategy: Literal["bounded_lexical_hybrid", "fts5_deterministic_hybrid"] = (
+        "bounded_lexical_hybrid"
+    )
     retrieved_at: datetime
 
 

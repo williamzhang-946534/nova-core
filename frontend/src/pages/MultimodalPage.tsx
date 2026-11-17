@@ -52,8 +52,17 @@ const purposes = [
   "accessibility_output",
 ];
 const grantModalities = ["image", "video_frame", "audio", "sensor", "device"];
+const authorizationStatusColor: Record<"granted" | "revoked" | "expired", string> = {
+  granted: "green",
+  revoked: "red",
+  expired: "default",
+};
 
-export default function MultimodalPage() {
+export default function MultimodalPage({
+  defaultActiveTab = "providers",
+}: {
+  defaultActiveTab?: "providers" | "consents" | "grants" | "audit" | "media";
+}) {
   const queryClient = useQueryClient();
   const [environmentId, setEnvironmentId] = useState("");
   const [auditEnvironmentId, setAuditEnvironmentId] = useState("");
@@ -140,8 +149,8 @@ export default function MultimodalPage() {
       title: "状态",
       dataIndex: "status",
       width: 105,
-      render: (value: string) => (
-        <Tag color={value === "active" ? "green" : "default"}>{value}</Tag>
+      render: (value: MultimodalConsent["status"]) => (
+        <Tag color={authorizationStatusColor[value]}>{value}</Tag>
       ),
     },
     { title: "授权时间", dataIndex: "granted_at", render: formatDateTime, width: 165 },
@@ -152,7 +161,7 @@ export default function MultimodalPage() {
       fixed: "right",
       width: 95,
       render: (_, record) =>
-        record.status === "active" ? (
+        record.status === "granted" ? (
           <Button
             size="small"
             danger
@@ -173,8 +182,8 @@ export default function MultimodalPage() {
       title: "状态",
       dataIndex: "status",
       width: 105,
-      render: (value: string) => (
-        <Tag color={value === "active" ? "green" : "default"}>{value}</Tag>
+      render: (value: MultimodalDataAccessGrant["status"]) => (
+        <Tag color={authorizationStatusColor[value]}>{value}</Tag>
       ),
     },
     { title: "授权时间", dataIndex: "granted_at", render: formatDateTime, width: 165 },
@@ -185,7 +194,7 @@ export default function MultimodalPage() {
       fixed: "right",
       width: 95,
       render: (_, record) =>
-        record.status === "active" ? (
+        record.status === "granted" ? (
           <Button
             size="small"
             danger
@@ -270,6 +279,7 @@ export default function MultimodalPage() {
       </Card>
 
       <Tabs
+        defaultActiveKey={defaultActiveTab}
         items={[
           {
             key: "providers",

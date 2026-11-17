@@ -312,7 +312,11 @@ export default function PlanningPage() {
       ) : null}
 
       <Card title="创建目标">
-        <Form form={goalForm} layout="vertical" onFinish={(values) => create.mutate(values)}>
+        <Form
+          form={goalForm}
+          layout="vertical"
+          onFinish={(values) => create.mutate({ ...values, maxRiskLevel: values.maxRiskLevel })}
+        >
           <Space wrap size={12} align="end">
             <Form.Item
               name="objective"
@@ -331,6 +335,12 @@ export default function PlanningPage() {
                   value,
                   label: value,
                 }))}
+                className="fixed-select"
+              />
+            </Form.Item>
+            <Form.Item name="maxRiskLevel" label="风险授权" initialValue="read_only">
+              <Select
+                options={["read_only", "low_risk"].map((value) => ({ value, label: value }))}
                 className="fixed-select"
               />
             </Form.Item>

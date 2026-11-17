@@ -12,7 +12,7 @@ export interface RetentionPolicy {
 export interface RetentionRun {
   id: string;
   job_name: string;
-  status: string;
+  status: "running" | "succeeded" | "failed";
   started_at: string;
   finished_at?: string | null;
   affected_count: number;
@@ -66,7 +66,7 @@ export interface MultimodalConsent {
   granted_at: string;
   expires_at?: string | null;
   revoked_at?: string | null;
-  status: string;
+  status: "granted" | "revoked" | "expired";
   scope: JsonRecord;
   evidence?: JsonRecord | null;
 }
@@ -80,7 +80,7 @@ export interface MultimodalDataAccessGrant {
   granted_at: string;
   expires_at?: string | null;
   revoked_at?: string | null;
-  status: string;
+  status: "granted" | "revoked" | "expired";
   scope: JsonRecord;
   evidence?: JsonRecord | null;
 }

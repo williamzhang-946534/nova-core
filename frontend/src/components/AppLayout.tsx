@@ -1,6 +1,7 @@
 import { Layout, Menu } from "antd";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import {
+  AuditOutlined,
   ApiOutlined,
   BellOutlined,
   BulbOutlined,
@@ -43,6 +44,11 @@ export default function AppLayout() {
               key: "/robots",
               icon: <RobotOutlined />,
               label: <Link to="/robots">机器人</Link>,
+            },
+            {
+              key: "/robots/audit",
+              icon: <AuditOutlined />,
+              label: <Link to="/robots/audit">机器人审计</Link>,
             },
             {
               key: "/spaces",

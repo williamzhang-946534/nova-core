@@ -141,7 +141,8 @@ export default function ActivePerceptionPage() {
       width: 220,
       render: (_, request) => (
         <Space wrap>
-          {request.status === "proposed" || request.status === "awaiting_consent" ? (
+          {request.requires_user_consent &&
+          (request.status === "proposed" || request.status === "awaiting_consent") ? (
             <>
               <Button
                 size="small"

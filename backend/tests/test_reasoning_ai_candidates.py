@@ -7,7 +7,10 @@ from typing import Any
 
 from sqlalchemy import select
 
+from arvuno_core.ai.mock import MockAIProvider
 from arvuno_core.ai.models import ProviderRequest, ProviderResponse, ProviderUsage
+from arvuno_core.ai.openai_compatible import OpenAICompatibleProvider
+from arvuno_core.app import create_app
 from arvuno_core.config import Settings
 from arvuno_core.persistence.database import DatabaseManager
 from arvuno_core.persistence.models import (
@@ -304,3 +307,32 @@ def test_without_provider_the_deterministic_version_is_reported(tmp_path: Path) 
         assert session.analyzer_versions["ai_candidate_generator"] == "not_configured"
     finally:
         manager.dispose()
+
+
+def test_create_app_binds_configured_openai_provider_to_reasoning(tmp_path: Path) -> None:
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        api_token="test-api-token",
+        data_dir=tmp_path / "data",
+        log_dir=tmp_path / "logs",
+        backup_dir=tmp_path / "backups",
+        ai_provider="openai_compatible",
+        ai_base_url="https://provider.example/v1",
+        ai_model="validation-model",
+        ai_api_key="test-key",
+    )
+    app = create_app(settings)
+
+    provider = app.state.reasoning_service._ai_provider
+    assert isinstance(provider, OpenAICompatibleProvider)
+    assert provider._config.model == "validation-model"
+
+
+def test_create_app_does_not_use_default_mock_as_ai_candidate_provider(
+    tmp_path: Path,
+) -> None:
+    app = create_app(settings_for(tmp_path))
+
+    assert isinstance(app.state.ai_provider, MockAIProvider)
+    assert app.state.reasoning_service._ai_provider is None

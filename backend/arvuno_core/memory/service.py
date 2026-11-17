@@ -444,6 +444,7 @@ class MemoryService:
                 store = self._store(unit_of_work)
                 memories: list[Memory] = []
                 preferences: list[UserPreference] = []
+                used_fts = False
                 if request.question_type in {"preference", "any"}:
                     preferences, _ = store.list_preferences(status="active")
                     preferences = self._live_preferences(preferences, now)
@@ -453,6 +454,25 @@ class MemoryService:
                         if preference.retention_until is None or preference.retention_until > now
                     ]
                 for memory_type in self._requested_types(request.question_type):
+                    if request.query:
+                        fts_rows = store.fts_search(
+                            keyword=request.query,
+                            memory_type=memory_type,
+                        )
+                        if fts_rows is not None:
+                            used_fts = True
+                            eligible = [
+                                row
+                                for row in fts_rows
+                                if self._is_retrieval_eligible(
+                                    store,
+                                    row[0],
+                                    request.question_type,
+                                    now,
+                                )
+                            ]
+                            memories.extend(self._rank_fts_candidates(eligible, request.query))
+                            continue
                     rows, _ = store.list_memories(
                         memory_type=memory_type,
                         status="current",
@@ -502,6 +522,9 @@ class MemoryService:
                     preferences=[_preference_view(item) for item in preferences],
                     source_references=references,
                     retrieved_at=now,
+                    retrieval_strategy=(
+                        "fts5_deterministic_hybrid" if used_fts else "bounded_lexical_hybrid"
+                    ),
                 )
 
         return await asyncio.to_thread(execute)
@@ -912,6 +935,48 @@ class MemoryService:
             )
         )
         return True
+
+    @staticmethod
+    def _is_retrieval_eligible(
+        store: MemoryStore,
+        memory: Memory,
+        question_type: str,
+        now: datetime,
+    ) -> bool:
+        if MemoryService._expire_if_needed(store, memory, now):
+            return False
+        if question_type == "procedure":
+            version = store.procedure_version(memory.id)
+            return version is not None and version.status == "validated"
+        if question_type == "task_record":
+            evidence_types = {item.evidence_type for item in store.evidence_for(memory.id)}
+            return memory.task_id is not None or "task" in evidence_types
+        return True
+
+    @staticmethod
+    def _rank_fts_candidates(
+        candidates: list[tuple[float, Memory]],
+        query: str,
+    ) -> list[Memory]:
+        """Combine normalized BM25 and lexical scores with fixed weights."""
+
+        if not candidates:
+            return []
+        lexical_scores = {
+            memory.id: MemoryService._score_memory(memory, query) for memory, _ in candidates
+        }
+        max_lexical = max(lexical_scores.values(), default=0.0)
+        ranked: list[tuple[float, float, int, Memory]] = []
+        for memory, bm25_rank in candidates:
+            raw_relevance = max(-bm25_rank, 0.0)
+            fts_relevance = raw_relevance / (1.0 + raw_relevance)
+            lexical_relevance = (
+                lexical_scores[memory.id] / max_lexical if max_lexical > 0.0 else 0.0
+            )
+            hybrid_score = 0.6 * fts_relevance + 0.4 * lexical_relevance
+            ranked.append((-hybrid_score, -memory.importance, memory.id, memory))
+        ranked.sort(key=lambda item: (item[0], item[1], item[2]))
+        return [memory for *_, memory in ranked]
 
     @staticmethod
     def _score_memory(memory: Memory, query: str) -> float:

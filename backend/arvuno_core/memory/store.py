@@ -20,6 +20,9 @@ class MemoryStore(Protocol):
     def add_memory(self, memory: Memory) -> Memory: ...
     def get_memory(self, memory_id: str) -> Memory | None: ...
     def list_memories(self, **filters: object) -> tuple[list[Memory], int]: ...
+    def fts_search(
+        self, *, keyword: str, memory_type: str, limit: int = 100
+    ) -> list[tuple[Memory, float]] | None: ...
     def semantic_conflicts(
         self, *, subject_type: str, subject_id: str, predicate: str
     ) -> list[Memory]: ...
@@ -65,6 +68,15 @@ class SqlAlchemyMemoryStore:
 
     def list_memories(self, **filters: object) -> tuple[list[Memory], int]:
         return self._repository.list_memories(**filters)  # type: ignore[arg-type]
+
+    def fts_search(
+        self, *, keyword: str, memory_type: str, limit: int = 100
+    ) -> list[tuple[Memory, float]] | None:
+        return self._repository.fts_search(
+            keyword=keyword,
+            memory_type=memory_type,
+            limit=limit,
+        )
 
     def semantic_conflicts(
         self, *, subject_type: str, subject_id: str, predicate: str

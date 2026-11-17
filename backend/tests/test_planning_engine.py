@@ -361,6 +361,47 @@ def test_ai_plan_rejects_write_tool_and_cyclic_dependencies(tmp_path: Path) -> N
         environment.manager.dispose()
 
 
+def test_ai_plan_rejects_unresolved_cross_step_references(tmp_path: Path) -> None:
+    environment = planning_environment(tmp_path)
+
+    try:
+
+        async def scenario() -> None:
+            goal = await _active_goal(environment.service, "请分析房间舒适度")
+            environment.service._ai_provider = FixedPlanningProvider(  # type: ignore[attr-defined]
+                {
+                    "strategy": "Follow the first listed device.",
+                    "steps": [
+                        {
+                            "name": "List devices",
+                            "purpose": "Discover devices.",
+                            "tool_name": "list_devices",
+                            "input": {},
+                            "depends_on": [],
+                        },
+                        {
+                            "name": "Read first device",
+                            "purpose": "Read a device selected at runtime.",
+                            "tool_name": "get_device_state",
+                            "input": {
+                                "device_id": "{{steps[0].devices[0].id}}",
+                            },
+                            "depends_on": [0],
+                        },
+                    ],
+                }
+            )
+            with pytest.raises(PlanningStateError, match="unresolved input reference"):
+                await environment.service.create_plan(
+                    goal.id,
+                    PlanCreateRequest(mode="plan", use_ai_candidate=True),
+                )
+
+        asyncio.run(scenario())
+    finally:
+        environment.manager.dispose()
+
+
 def test_offline_device_is_rejected_before_plan_persistence(tmp_path: Path) -> None:
     environment = planning_environment(tmp_path)
 

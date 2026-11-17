@@ -30,7 +30,9 @@ backups/
 
 # Local assistant scratch space and generated acceptance artifacts
 .workbuddy/
+.playwright-cli/
 output/
+tmp/
 
 # Home Assistant demo runtime data (keep only the checked-in configuration.yaml)
 deploy/home-assistant-demo/config/*

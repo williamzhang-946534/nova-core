@@ -1,9 +1,9 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import String, cast, func, literal_column, or_, select
+from sqlalchemy import String, cast, func, literal_column, or_, select, text
 from sqlalchemy import delete as sa_delete
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from arvuno_core.persistence.exceptions import RepositoryError
@@ -136,6 +136,81 @@ class MemoryRepository:
             )
         except SQLAlchemyError as exc:
             raise RepositoryError("Failed to check semantic conflicts.") from exc
+
+    def fts_search(
+        self,
+        *,
+        keyword: str,
+        memory_type: str,
+        limit: int = 100,
+    ) -> list[tuple[Memory, float]] | None:
+        """Search the FTS5 index; ``None`` means the optional index is unavailable."""
+
+        from arvuno_core.persistence.memory_fts import build_fts_match_expression
+
+        match_expression = build_fts_match_expression(keyword, operator="AND")
+        if not match_expression:
+            return []
+        try:
+            ranked_rows = self._execute_fts_query(match_expression, memory_type, limit)
+            if not ranked_rows:
+                ranked_rows = self._execute_fts_query(
+                    build_fts_match_expression(keyword, operator="OR"),
+                    memory_type,
+                    limit,
+                )
+            if not ranked_rows:
+                return []
+            ordered_ids = [row.memory_id for row in ranked_rows]
+            memories = list(
+                self._session.scalars(
+                    select(Memory)
+                    .where(Memory.id.in_(ordered_ids))
+                    .options(selectinload(Memory.evidence))
+                )
+            )
+            by_id = {memory.id: memory for memory in memories}
+            return [
+                (by_id[row.memory_id], float(row.fts_rank))
+                for row in ranked_rows
+                if row.memory_id in by_id
+            ]
+        except OperationalError as exc:
+            if "no such table: memory_fts" in str(exc):
+                return None
+            raise RepositoryError("Failed to search memory full-text index.") from exc
+        except SQLAlchemyError as exc:
+            raise RepositoryError("Failed to search memory full-text index.") from exc
+
+    def _execute_fts_query(
+        self,
+        match_expression: str,
+        memory_type: str,
+        limit: int,
+    ) -> list[Any]:
+        return list(
+            self._session.execute(
+                text(
+                    """
+                    SELECT m.id AS memory_id, bm25(memory_fts) AS fts_rank
+                    FROM memory_fts
+                    JOIN memories AS m ON m.rowid = memory_fts.rowid
+                    WHERE memory_fts MATCH :match_expression
+                      AND m.memory_type = :memory_type
+                      AND m.status IN ('active', 'corrected')
+                      AND (m.expires_at IS NULL OR m.expires_at > :now)
+                    ORDER BY fts_rank
+                    LIMIT :limit
+                    """
+                ),
+                {
+                    "match_expression": match_expression,
+                    "memory_type": memory_type,
+                    "now": utc(datetime.now(UTC)),
+                    "limit": limit,
+                },
+            ).all()
+        )
 
     def record_exists(self, evidence_type: str, record_id: str) -> bool:
         model = {

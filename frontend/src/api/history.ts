@@ -46,7 +46,12 @@ function isHistoryRecord(value: unknown): value is HistoryRecord {
   );
 }
 
-function isHistoryCore(value: unknown): value is Omit<HistoryQueryResult, "counts"> {
+function isHistoryMetadata(
+  value: unknown,
+): value is Pick<
+  HistoryQueryResult,
+  "range" | "time_semantics" | "missing_ranges" | "warnings" | "generated_at"
+> {
   return (
     isRecord(value) &&
     isRecord(value.range) &&
@@ -58,8 +63,6 @@ function isHistoryCore(value: unknown): value is Omit<HistoryQueryResult, "count
     isString(value.time_semantics.storage_timezone) &&
     isString(value.time_semantics.local_timezone) &&
     isString(value.time_semantics.query_time_basis) &&
-    Array.isArray(value.records) &&
-    value.records.every(isHistoryRecord) &&
     Array.isArray(value.missing_ranges) &&
     value.missing_ranges.every(
       (gap) =>
@@ -75,6 +78,14 @@ function isHistoryCore(value: unknown): value is Omit<HistoryQueryResult, "count
   );
 }
 
+function isHistoryCore(value: unknown): value is Omit<HistoryQueryResult, "counts"> {
+  if (!isHistoryMetadata(value)) {
+    return false;
+  }
+  const candidate = value as Omit<HistoryQueryResult, "counts">;
+  return Array.isArray(candidate.records) && candidate.records.every(isHistoryRecord);
+}
+
 function isHistoryResult(value: unknown): value is HistoryQueryResult {
   if (!isHistoryCore(value)) {
     return false;
@@ -84,7 +95,7 @@ function isHistoryResult(value: unknown): value is HistoryQueryResult {
 }
 
 function isTrendResult(value: unknown): value is TrendQueryResult {
-  if (!isHistoryCore(value)) {
+  if (!isHistoryMetadata(value)) {
     return false;
   }
   const result = value as unknown as TrendQueryResult;

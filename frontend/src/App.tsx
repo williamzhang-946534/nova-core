@@ -21,6 +21,7 @@ const ProactivePage = lazy(() => import("./pages/ProactivePage"));
 const ReasoningPage = lazy(() => import("./pages/ReasoningPage"));
 const RetentionPage = lazy(() => import("./pages/RetentionPage"));
 const RobotManagementPage = lazy(() => import("./pages/RobotManagementPage"));
+const RobotAuditPage = lazy(() => import("./pages/RobotAuditPage"));
 const SpacesPage = lazy(() => import("./pages/SpacesPage"));
 const StateEstimatesPage = lazy(() => import("./pages/StateEstimatesPage"));
 const SystemOverviewPage = lazy(() => import("./pages/SystemOverviewPage"));
@@ -38,6 +39,7 @@ const lazyRoutes: LazyRoute[] = [
   { path: "devices", Component: DeviceListPage },
   { path: "devices/:deviceId", Component: DeviceDetailPage },
   { path: "robots", Component: RobotManagementPage },
+  { path: "robots/audit", Component: RobotAuditPage },
   { path: "spaces", Component: SpacesPage },
   { path: "environment", Component: EnvironmentPage },
   { path: "events", Component: EventsPage },

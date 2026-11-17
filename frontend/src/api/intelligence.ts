@@ -309,6 +309,7 @@ export function createGoal(input: {
   objective: string;
   description?: string;
   priority?: string;
+  maxRiskLevel?: string;
   reasoningSessionId?: string;
 }) {
   return unwrap(
@@ -318,6 +319,11 @@ export function createGoal(input: {
         objective: input.objective,
         description: input.description,
         priority: input.priority ?? "normal",
+        authorization_scope: {
+          max_risk_level: input.maxRiskLevel ?? "read_only",
+          automatic_execution: "none",
+          device_scope: "requested_target_only",
+        },
         reasoning_session_id: input.reasoningSessionId,
       },
     }),

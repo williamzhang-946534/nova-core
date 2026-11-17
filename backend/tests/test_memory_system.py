@@ -237,7 +237,7 @@ def test_memory_list_filters_and_retrieval_includes_sources(
     result = retrieval.json()["data"]
     assert [item["id"] for item in result["memories"]] == [semantic["id"]]
     assert result["source_references"] == []
-    assert result["retrieval_strategy"] == "bounded_lexical_hybrid"
+    assert result["retrieval_strategy"] == "fts5_deterministic_hybrid"
 
 
 def test_memory_compression_creates_reviewable_candidate_without_deleting_sources(

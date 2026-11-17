@@ -686,6 +686,11 @@ class PlanningService:
                     "The AI plan selected an unavailable tool.",
                     details={"tool_name": step.tool_name},
                 )
+            if self._contains_unresolved_reference(step.input):
+                raise PlanningStateError(
+                    "The AI plan contains an unresolved input reference.",
+                    details={"tool_name": step.tool_name},
+                )
             if descriptor.risk_level != "read_only":
                 raise PlanningStateError(
                     "AI investigation plans may contain read-only tools only.",
@@ -772,8 +777,9 @@ class PlanningService:
         system = (
             "You are a read-only investigation planner for Arvuno Core. Select only listed "
             "read-only tools, provide valid tool inputs, and produce an acyclic plan with "
-            "at most eight steps. Never propose control, robot, multimodal capture, or "
-            "write actions. Return exactly the requested JSON object."
+            "at most eight steps. Tool inputs must be concrete literal values; template or "
+            "cross-step output references are not supported. Never propose control, robot, "
+            "multimodal capture, or write actions. Return exactly the requested JSON object."
         )
         payload = {
             "goal": self._goal_snapshot(goal),
@@ -799,6 +805,18 @@ class PlanningService:
             response_schema=AIPlanCandidateOutput.model_json_schema(),
             correlation_id=goal.id,
         )
+
+    @staticmethod
+    def _contains_unresolved_reference(value: object) -> bool:
+        if isinstance(value, str):
+            return "{{" in value and "}}" in value
+        if isinstance(value, dict):
+            return any(
+                PlanningService._contains_unresolved_reference(item) for item in value.values()
+            )
+        if isinstance(value, list):
+            return any(PlanningService._contains_unresolved_reference(item) for item in value)
+        return False
 
     async def _validate(self, plan: Plan, goal: Goal) -> list[dict[str, Any]]:
         errors: list[dict[str, Any]] = []
