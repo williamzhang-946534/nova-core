@@ -146,10 +146,22 @@ class EnvironmentContextService:
         if self._registry is None:
             return
         projected: dict[str, DeviceContextState] = {}
+        projected_sensors: dict[str, SensorContextState] = {}
         for device in await self._registry.list_devices(is_enabled=True):
             latest = await self._registry.latest_state(device.id)
             if latest is None:
                 continue
+            sensor_value = _sensor_value_from_attributes(
+                device.device_type.value, latest.attributes
+            )
+            if sensor_value is not None:
+                projected_sensors[device.id] = SensorContextState(
+                    device_id=device.id,
+                    sensor_type=sensor_value.sensor_type,
+                    value=sensor_value.value,
+                    unit=sensor_value.unit,
+                    updated_at=latest.observed_at,
+                )
             projected[device.id] = DeviceContextState(
                 device_id=device.id,
                 name=device.name,
@@ -162,6 +174,7 @@ class EnvironmentContextService:
 
         async with self._lock:
             merged: dict[str, DeviceContextState] = {}
+            merged_sensors: dict[str, SensorContextState] = {}
             changed = set(projected) != set(self._state.devices)
             for device_id, candidate in projected.items():
                 current = self._state.devices.get(device_id)
@@ -170,11 +183,11 @@ class EnvironmentContextService:
                     changed = True
                 else:
                     merged[device_id] = current
-            sensors = {
-                device_id: sensor
-                for device_id, sensor in self._state.sensors.items()
-                if device_id in merged
-            }
+            merged_sensors.update(projected_sensors)
+            for device_id, sensor in self._state.sensors.items():
+                if device_id in merged and device_id not in merged_sensors:
+                    merged_sensors[device_id] = sensor
+            sensors = merged_sensors
             if sensors != self._state.sensors:
                 changed = True
             if not changed:
@@ -362,3 +375,26 @@ def utc_timestamp(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
+
+
+def _sensor_value_from_attributes(
+    device_type: str,
+    attributes: dict[str, Any],
+) -> SensorContextState | None:
+    """Derive a sensor reading from device attributes when no event has arrived."""
+    value_key = {"sensor_temperature": "temperature", "sensor_humidity": "humidity"}.get(
+        device_type
+    )
+    if value_key is None or value_key not in attributes:
+        return None
+    raw = attributes[value_key]
+    if not isinstance(raw, (int, float)):
+        return None
+    unit = attributes.get("unit_of_measurement")
+    return SensorContextState(
+        device_id="",
+        sensor_type=value_key,
+        value=raw,
+        unit=str(unit) if unit else None,
+        updated_at=utc_now(),
+    )

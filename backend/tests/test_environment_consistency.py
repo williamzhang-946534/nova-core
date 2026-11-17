@@ -102,6 +102,11 @@ def test_startup_projects_registry_devices_into_environment(tmp_path: Path) -> N
         device_ids = {device["id"] for device in devices}
         assert len(device_ids) == 6
         assert set(environment["environment"]["devices"]) == device_ids
+        sensor_values = {
+            sensor["sensor_type"]: sensor["value"]
+            for sensor in environment["environment"]["sensors"].values()
+        }
+        assert sensor_values == {"temperature": 24.5, "humidity": 55}
         assert environment["online_device_count"] == 6
         assert environment["unavailable_device_ids"] == []
         assert system["device_count"] == 6
