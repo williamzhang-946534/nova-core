@@ -148,6 +148,8 @@ ESP32 负责实时动作与失效保护；电脑或后续 Arvuno Core 只发送�
 
 第一阶段建议先使用局域网 WebSocket，便于 Web 控制台联调；第二阶段迁移 MQTT，便于后续与 Arvuno 的 Reality Adapter 生态统一。
 
+> 契约说明：本节的命令/遥测 JSON 是早期设计示例。Arvuno 当前权威固件契约是 `backend/arvuno_core/robots/protocol.py` 的 `FirmwareEnvelope` v1.0，使用 `command` / `result` / `heartbeat` 信封，能力通过 `capability` 和 `payload.parameters` 表达。真实固件实现和联调报文必须以该契约为准，本节示例只用于说明能力语义。
+
 ### 5.1 命令格式
 
 ```json

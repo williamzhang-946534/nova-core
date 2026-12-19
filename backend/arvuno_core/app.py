@@ -176,8 +176,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     adapter_id=home_assistant_adapter.adapter_id,
                     states=list(home_assistant_sync.states),
                 )
-            except Exception:
-                logger.exception("home_assistant_projection_sync_failed")
+            except Exception as exc:
+                logger.warning(
+                    "home_assistant_projection_sync_failed",
+                    extra={
+                        "payload": {
+                            "error_type": type(exc).__name__,
+                            "detail": str(exc),
+                        }
+                    },
+                )
         try:
             await app.state.state_estimation_service.rebuild()
         except Exception:

@@ -94,6 +94,24 @@ def test_health_check_and_scoped_state_normalization() -> None:
     assert all(request.url.path != "/api/states" for request in requests)
 
 
+def test_owned_client_ignores_environment_proxy_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs: Any) -> None:
+            captured.update(kwargs)
+
+    monkeypatch.setattr(
+        "arvuno_core.devices.home_assistant.httpx.AsyncClient",
+        FakeAsyncClient,
+    )
+    adapter = HomeAssistantAdapter(ha_settings())
+
+    adapter._client()
+
+    assert captured["trust_env"] is False
+
+
 def test_empty_allowlist_imports_no_entities() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         raise AssertionError("No request should be made")
@@ -150,6 +168,38 @@ def test_home_assistant_maps_sensor_and_unavailable_states() -> None:
     assert result[1][1].attributes["temperature"] == 23.5
     assert result[2][0].is_online is False
     assert result[2][1].state == DeviceStateName.UNAVAILABLE
+
+
+def test_home_assistant_preserves_power_measurement_attributes() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/states/sensor.washing_machine_power":
+            return httpx.Response(
+                200,
+                json=entity(
+                    "sensor.washing_machine_power",
+                    "123.4",
+                    {
+                        "friendly_name": "Washing Machine Power",
+                        "device_class": "power",
+                        "unit_of_measurement": "W",
+                    },
+                ),
+            )
+        return httpx.Response(404)
+
+    async def scenario() -> Any:
+        http = client(handler)
+        adapter = HomeAssistantAdapter(
+            ha_settings(home_assistant_allowed_entity_ids=["sensor.washing_machine_power"]),
+            client=http,
+        )
+        state = await adapter.get_state("sensor.washing_machine_power")
+        await http.aclose()
+        return state
+
+    state = run(scenario())
+    assert state.attributes["power"] == 123.4
+    assert state.attributes["unit_of_measurement"] == "W"
 
 
 def test_home_assistant_write_is_disabled_by_default_and_validated() -> None:

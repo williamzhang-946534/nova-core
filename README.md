@@ -93,6 +93,37 @@ pnpm test
 ```
 真实环境变量从根目录 `.env` 读取；可从 `.env.example` 复制后修改，不要提交 `.env`。
 
+### 硬件接入准备
+
+软件侧已准备好“只差硬件”的接入包：
+
+- 传感器节点：[hardware/sensor-node-esphome/README.md](hardware/sensor-node-esphome/README.md)
+- Home Assistant 部署：[deploy/home-assistant/README.md](deploy/home-assistant/README.md)
+- 硬件就绪与手动测试指南：[docs/41-hardware-readiness-and-manual-test-guide.md](docs/41-hardware-readiness-and-manual-test-guide.md)
+- 家电/传感器接入条件：[docs/42-home-appliance-and-sensor-onboarding.md](docs/42-home-appliance-and-sensor-onboarding.md)
+
+一键启动并检查：
+
+```powershell
+.\scripts\start-ha.ps1
+.\scripts\start-all.ps1
+.\scripts\status.ps1
+```
+
+手机在同一 Wi-Fi 下访问时：
+
+```powershell
+.\scripts\start-all.ps1 -Lan
+```
+
+硬件到手后：
+
+```powershell
+.\scripts\set-ha-token.ps1 -BaseUrl "http://127.0.0.1:8123"
+.\scripts\ha-discover.ps1 -Filter living_room
+.\scripts\hardware-readiness.ps1
+```
+
 ### 设备接入配置
 
 Phase 3 使用以下环境变量控制 Home Assistant 访问：

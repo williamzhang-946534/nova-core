@@ -1,0 +1,15 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./config:/config
+    # Port mapping is the reliable default on Docker Desktop for Windows.
+    # On Linux/NAS or HA OS, you can switch to host networking for mDNS:
+    #   network_mode: host
+    # and remove the ports block.
+    ports:
+      - "8123:8123"

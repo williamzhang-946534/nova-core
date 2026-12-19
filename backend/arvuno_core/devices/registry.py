@@ -24,6 +24,7 @@ from arvuno_core.persistence.unit_of_work import SqlAlchemyUnitOfWork
 class RegisteredDevice(Device):
     id: str = Field(min_length=1)
     adapter_id: str = Field(min_length=1)
+    entity_id: str | None = None
     is_enabled: bool = True
 
 
@@ -307,6 +308,7 @@ def _domain_device(projection: Any) -> RegisteredDevice:
     return RegisteredDevice(
         id=projection.id,
         adapter_id=projection.adapter_id,
+        entity_id=projection.entity_id,
         external_id=projection.external_id,
         name=projection.name,
         device_type=projection.device_type,

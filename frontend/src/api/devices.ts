@@ -36,6 +36,7 @@ export function isDevice(value: unknown): value is Device {
     isRecord(value) &&
     isString(value.id) &&
     isString(value.adapter_id) &&
+    (value.entity_id === undefined || value.entity_id === null || isString(value.entity_id)) &&
     isString(value.external_id) &&
     isString(value.name) &&
     isString(value.device_type) &&

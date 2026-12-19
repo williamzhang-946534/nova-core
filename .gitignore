@@ -38,6 +38,10 @@ tmp/
 deploy/home-assistant-demo/config/*
 !deploy/home-assistant-demo/config/configuration.yaml
 
+# Real Home Assistant runtime data and ESPHome secrets
+deploy/home-assistant/config/
+hardware/sensor-node-esphome/secrets.yaml
+
 # Editor and OS files
 .idea/
 .vscode/

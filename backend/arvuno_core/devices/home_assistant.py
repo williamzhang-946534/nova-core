@@ -38,6 +38,7 @@ _ATTRIBUTE_ALLOWLIST = {
     "battery",
     "brightness",
     "brightness_pct",
+    "aqi",
     "carbon_dioxide",
     "co2",
     "current_temperature",
@@ -46,9 +47,26 @@ _ATTRIBUTE_ALLOWLIST = {
     "humidity",
     "illuminance",
     "illumination",
+    "current",
+    "energy",
+    "pm25",
+    "power",
+    "pressure",
     "temperature",
     "unit_of_measurement",
     "lux",
+    "voltage",
+}
+
+_MEASUREMENT_ATTRIBUTES = {
+    "aqi": "aqi",
+    "battery": "battery",
+    "current": "current",
+    "energy": "energy",
+    "pm25": "pm25",
+    "power": "power",
+    "pressure": "pressure",
+    "voltage": "voltage",
 }
 
 
@@ -174,6 +192,7 @@ class HomeAssistantAdapter:
             self._owned_client = httpx.AsyncClient(
                 base_url=str(self._settings.home_assistant_url),
                 timeout=self._settings.home_assistant_timeout_seconds,
+                trust_env=self._settings.home_assistant_trust_env,
             )
         return self._owned_client
 
@@ -420,6 +439,12 @@ def _standard_attributes(
     if device_type == DeviceType.SENSOR_HUMIDITY and "humidity" not in result:
         with contextlib.suppress(TypeError, ValueError):
             result["humidity"] = float(raw_state)
+    if device_type == DeviceType.UNKNOWN:
+        device_class = str(attributes.get("device_class") or "").lower()
+        measurement_attribute = _MEASUREMENT_ATTRIBUTES.get(device_class)
+        if measurement_attribute and measurement_attribute not in result:
+            with contextlib.suppress(TypeError, ValueError):
+                result[measurement_attribute] = float(raw_state)
     return result
 
 

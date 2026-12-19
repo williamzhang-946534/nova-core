@@ -111,6 +111,8 @@ REPAIR-01 维护修复和软件能力补齐已完成并通过全量回归（后�
 
 2026-11-17 后续验证新增 Memory FTS5 确定性混合检索（migration `a1b2c3d4e5f6`）、Robot 只读审计页、8 个管理页面前后端联调修复、真实 DeepSeek Reasoning / Planner 主路径与失败降级验证、默认 Mock 不作为 AI candidate provider 的边界修复，以及隔离库中 SQLite 与 Multimodal 媒体联合备份恢复演练；后端 510 tests、前端检查与构建通过。前端覆盖率工具按决策暂缓，真实硬件、生产备份、Memory Graph、向量检索和真实云 Multimodal 配额仍未验收，ARS-02 至 ARS-06 不因此关闭。边界与结果见 `docs/40-next-phase-validation-report.md`。
 
+2026-12-19 硬件就绪审查补充：项目已具备“只差接入硬件”的软件基础。新增 `hardware/sensor-node-esphome/` 传感器节点配置、`deploy/home-assistant/` 真实 HA 部署说明、`scripts/start-all.ps1` / `stop-all.ps1` / `status.ps1` / `ha-discover.ps1` / `hardware-readiness.ps1`，并支持局域网手机访问。HA 客户端默认绕过系统代理，避免本机 Clash 等代理把 `localhost:8123` 转成 502。上述内容属于接入准备和手动测试工具，不是真实硬件验收；ESP32/ESPHome、Home Assistant、执行器写链路、音视频硬件和桌面机器人仍需真实环境验证，ARS 阶段状态不变。详见 `docs/41-hardware-readiness-and-manual-test-guide.md` 和 `docs/42-home-appliance-and-sensor-onboarding.md`。
+
 当前仓库允许维护 FastAPI/React 基础骨架、健康检查、配置、SQLite 数据模型、Alembic 迁移、Repository 边界、备份与多模态媒体备份、统一设备接口、Home Assistant Adapter、Mock Device Adapter、轻量 Device Registry、后台状态轮询、设备可用性状态投影、标准 Event Schema、带订阅者隔离的进程内 Event Bus、事件持久化、事件查询 API、Environment Context、Memory、AI Provider、最小化 Provider Log、Agent Runtime、Robot Profile 与能力治理、Mock 桌面机器人、Web Console、保留策略调度、少量 Arvuno 上下文自动化、任务恢复、测试、格式化、CI、依赖锁定、环境变量示例和 Windows 启动配置。
 
 真实 Home Assistant 写操作必须保持默认关闭。任务步骤必须通过 Tool Executor 执行；AI 输出只能是候选意图和计划；自动化工具动作必须通过 Task System 和 Tool Executor 执行，且只允许 read_only 或 low_risk 自动执行；前端只能访问 Arvuno API。默认 Provider Log 只保存运行元数据，完整请求/响应调试日志默认关闭且只允许 development 短期开启；测试不得隐式读取根目录 `.env`。未经真实硬件安全审批，不得开放真实机器人物理运动或 `mobile_robot` 治理；机器人动作必须通过统一安全执行链，确认只能使用服务端一次性 Token，不接受客户端 `confirmed=true` 作为绕过通道。环境上下文必须从 Device Registry 投影并在验证成功后同步；自身控制不得发布 `device_state_changed`。

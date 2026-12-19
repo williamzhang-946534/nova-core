@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     home_assistant_url: HttpUrl | None = None
     home_assistant_token: SecretStr | None = None
     home_assistant_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    home_assistant_trust_env: bool = False
     home_assistant_allowed_entity_ids: list[str] = Field(default_factory=list)
     home_assistant_write_enabled: bool = False
     device_poll_interval_seconds: int = Field(default=30, ge=1, le=3600)

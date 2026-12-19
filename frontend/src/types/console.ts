@@ -17,6 +17,7 @@ export interface DeviceCapability {
 export interface Device {
   id: string;
   adapter_id: string;
+  entity_id?: string | null;
   external_id: string;
   name: string;
   device_type: string;
